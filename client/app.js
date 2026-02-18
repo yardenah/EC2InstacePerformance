@@ -53,8 +53,8 @@ function getTimePeriod() {
         alert('Please enter time period (minutes)');
         return null;
     }
-    if (!Number(+timePeriodVal) || Number(timePeriodVal) <= 0) {
-        alert("Time period must be a positive number (minutes)");
+    if (!Number(+timePeriodVal) || Number(timePeriodVal) < 5) {
+        alert("Time period must be at least 5 minutes");
         return null;
     }
 
@@ -64,12 +64,11 @@ function getTimePeriod() {
 
 function getInterval() {
     const intervalVal = interval.value;
-    return intervalVal * 60;
+    return intervalVal;
 }
 
 async function showPerformance(e) {
     e.preventDefault();
-    console.log("----------------");
     const ipAddressVal = getIpAddress();
     const timePeriodVal = getTimePeriod();
     const intervalVal = getInterval();
@@ -82,7 +81,11 @@ async function showPerformance(e) {
         const data = await instancePerformance(ipAddressVal, timePeriodVal, intervalVal);
         console.log("API response:", data);
         
-        const cpuData = data.cpu;
+        const cpuData = Array.isArray(data?.cpu) ? data.cpu : [];
+        if (cpuData.length === 0) {
+        alert("No CPU data returned.");
+        return;
+        }
 
         const labels = cpuData.map(p =>
         new Date(p.timestamp).toLocaleTimeString()
@@ -96,6 +99,7 @@ async function showPerformance(e) {
 
     } catch(err) {
         console.error(err);
+        alert("Failed to fetch performance data. Please try again.");
     } finally {
         showBtn.disabled = false;
     }

@@ -4,7 +4,7 @@
 }
 
 body {
-  background-color: #f8def0;
+  background-color: #f3eef1;
   font-family: 'Roboto', sans-serif;
   display: flex;
   flex-direction: column;
@@ -17,7 +17,7 @@ body {
 }
 
 #chart-container {
-  background-color: #ebcde5;
+  background-color: #e7dfe6;
   border-radius: 10px;
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1), 0 6px 6px rgba(0, 0, 0, 0.1);
   padding: 50px 20px;

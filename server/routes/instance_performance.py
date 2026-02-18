@@ -1,36 +1,43 @@
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+from pydantic.networks import IPvAnyAddress
 import boto3
 from datetime import datetime, timedelta
-
 
 router = APIRouter()
 
 class PerformanceRequest(BaseModel):
-    ip_address: str
-    time_period: int
-    intervals: int
+    ip_address: IPvAnyAddress
+    time_period: int = Field(ge=5)
+    intervals: int = Field(ge=5)
     region_name: str = "us-east-1"
 
-def get_instance_id(ip_adress):
-    client = boto3.client('ec2')
+def get_instance_id(ip_adress, region):
+    client = boto3.client('ec2', region_name = region)
     response = client.describe_instances(
         Filters=[
             {
                 'Name': 'private-ip-address',
                 'Values': [
-                    ip_adress,
+                    str(ip_adress),
                 ]
             },
         ],
     )
-    instanceId = response['Reservations'][0]['Instances'][0]['InstanceId']
-    return instanceId
+    reservations = response.get("Reservations", [])
+    if not reservations:
+        raise HTTPException(status_code=404, detail="Instance not found")
+
+    instances = reservations[0].get("Instances", [])
+    if not instances:
+        raise HTTPException(status_code=404, detail="Instance not found")
+
+    return instances[0]["InstanceId"]
 
 @router.post("/api/instance_performance")
 def get_metrics(req: PerformanceRequest):
+    instance_id = get_instance_id(req.ip_address, req.region_name)
     
-    instance_id = get_instance_id(req.ip_address)
     client = boto3.client('cloudwatch', region_name=req.region_name)
 
     response = client.get_metric_data(
@@ -43,7 +50,7 @@ def get_metrics(req: PerformanceRequest):
                     'MetricName': 'CPUUtilization',
                     'Dimensions': [{'Name': 'InstanceId', 'Value': instance_id}]
                 },
-                'Period': int(req.intervals),
+                'Period': int(req.intervals) * 60,
                 'Stat': 'Average',
             },
         },
@@ -51,9 +58,6 @@ def get_metrics(req: PerformanceRequest):
     StartTime=datetime.utcnow() - timedelta(minutes=int(req.time_period)),
     EndTime=datetime.utcnow(),
     )
-    print('----------------------------------')
-    for data in response['MetricDataResults']:
-        print(f"Metric: {data['Id']}, Values: {data['Values']}")
     return {
         "cpu": [
             {

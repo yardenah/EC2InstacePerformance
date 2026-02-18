@@ -9,9 +9,10 @@ Fetch CPU usage metrics for an AWS EC2 instance and display them over time.
 
 ## How to run
 
-1. pip install -r requirements.txt
-2. uvicorn main:app --reload
-3. open client/index.html
+1. cd server
+2. pip install -r requirements.txt
+3. uvicorn main:app 
+4. open client/index.html
 
 ## Assumptions
 
